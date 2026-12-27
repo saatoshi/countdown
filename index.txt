@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year Countdown</title>
+<style>
+body {
+  background: black;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 40px 15px;
+}
+button {
+  padding: 18px;
+  margin: 10px;
+  width: 90%;
+  font-size: 18px;
+  border-radius: 12px;
+}
+</style>
+</head>
+<body>
+
+<h2>New Year Countdown</h2>
+<p>December 31, 2026 / 10:00 PM JST</p>
+
+<button onclick="start()">START / ENABLE AUDIO</button>
+<button onclick="test()">TEST COUNTDOWN</button>
+
+<p id="status">Ready</p>
+
+<script>
+let running = false;
+
+function speak(text) {
+  return new Promise(resolve => {
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "en-US";
+    msg.rate = 1.0;
+    msg.pitch = 1.0;
+    msg.onend = resolve;
+    msg.onerror = resolve;
+    speechSynthesis.speak(msg);
+  });
+}
+
+async function countdown() {
+  if (running) return;
+  running = true;
+
+  const status = document.getElementById("status");
+  status.textContent = "Countdown started";
+
+  for (let i = 10; i >= 1; i--) {
+    await speak(String(i));
+  }
+
+  await speak("Happy New Year!");
+
+  status.textContent = "Happy New Year!";
+  running = false;
+}
+
+async function start() {
+  if (running) return;
+
+  // iPhone local time (Japan)
+  const target = new Date(2026, 11, 31, 22, 0, 0);
+
+  // Enable audio through user interaction
+  speechSynthesis.cancel();
+  await speak("Audio ready");
+
+  const status = document.getElementById("status");
+  status.textContent = "Waiting for 10 PM...";
+
+  const timer = setInterval(() => {
+    const remaining = target.getTime() - Date.now();
+
+    if (remaining <= 10000 && remaining > 0) {
+      clearInterval(timer);
+      countdown();
+    }
+
+    if (remaining <= 0) {
+      clearInterval(timer);
+      if (!running) {
+        status.textContent = "Target time passed";
+      }
+    }
+  }, 50);
+}
+
+async function test() {
+  await countdown();
+}
+</script>
+
+</body>
+</html>
