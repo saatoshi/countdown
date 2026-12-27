@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Year Countdown</title>
+
 <style>
 body {
   background: black;
@@ -13,89 +14,127 @@ body {
   text-align: center;
   padding: 40px 15px;
 }
+
+h1 {
+  font-size: 32px;
+  margin-bottom: 20px;
+}
+
 button {
-  padding: 18px;
-  margin: 10px;
-  width: 90%;
-  font-size: 18px;
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 20px auto;
+  padding: 22px;
+  font-size: 20px;
+  font-weight: bold;
+  color: black;
+  background: white;
+  border: none;
   border-radius: 12px;
+}
+
+#status {
+  font-size: 20px;
+  margin-top: 30px;
 }
 </style>
 </head>
+
 <body>
 
-<h2>New Year Countdown</h2>
+<h1>New Year Countdown</h1>
+
 <p>December 31, 2026 / 10:00 PM JST</p>
 
 <button onclick="start()">START / ENABLE AUDIO</button>
+
 <button onclick="test()">TEST COUNTDOWN</button>
 
-<p id="status">Ready</p>
+<p id="status">READY</p>
 
 <script>
 let running = false;
+let timers = [];
 
 function speak(text) {
-  return new Promise(resolve => {
-    const msg = new SpeechSynthesisUtterance(text);
-    msg.lang = "en-US";
-    msg.rate = 1.0;
-    msg.pitch = 1.0;
-    msg.onend = resolve;
-    msg.onerror = resolve;
-    speechSynthesis.speak(msg);
+  const msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "en-US";
+  msg.rate = 1.0;
+  speechSynthesis.speak(msg);
+}
+
+function clearTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+}
+
+function scheduleAt(time, callback) {
+  const delay = Math.max(0, time - Date.now());
+  const timer = setTimeout(callback, delay);
+  timers.push(timer);
+}
+
+function start() {
+  if (running) return;
+
+  running = true;
+  clearTimers();
+
+  speechSynthesis.cancel();
+
+  speak("Audio ready");
+
+  const target = Date.parse("2026-12-31T22:00:00+09:00");
+
+  document.getElementById("status").textContent =
+    "WAITING FOR 10 PM JST";
+
+  for (let i = 10; i >= 1; i--) {
+    scheduleAt(target - i * 1000, () => {
+      speechSynthesis.cancel();
+      speak(String(i));
+      document.getElementById("status").textContent = String(i);
+    });
+  }
+
+  scheduleAt(target, () => {
+    speechSynthesis.cancel();
+    speak("Happy New Year!");
+    document.getElementById("status").textContent =
+      "HAPPY NEW YEAR!";
+    running = false;
   });
 }
 
-async function countdown() {
+function test() {
   if (running) return;
+
   running = true;
+  clearTimers();
+  speechSynthesis.cancel();
 
-  const status = document.getElementById("status");
-  status.textContent = "Countdown started";
+  let number = 10;
 
-  for (let i = 10; i >= 1; i--) {
-    await speak(String(i));
+  document.getElementById("status").textContent = "TEST START";
+
+  function next() {
+    if (number > 0) {
+      speechSynthesis.cancel();
+      speak(String(number));
+      document.getElementById("status").textContent = number;
+      number--;
+      timers.push(setTimeout(next, 1000));
+    } else {
+      speechSynthesis.cancel();
+      speak("Happy New Year!");
+      document.getElementById("status").textContent =
+        "HAPPY NEW YEAR!";
+      running = false;
+    }
   }
 
-  await speak("Happy New Year!");
-
-  status.textContent = "Happy New Year!";
-  running = false;
-}
-
-async function start() {
-  if (running) return;
-
-  // iPhone local time (Japan)
-  const target = new Date(2026, 11, 31, 22, 0, 0);
-
-  // Enable audio through user interaction
-  speechSynthesis.cancel();
-  await speak("Audio ready");
-
-  const status = document.getElementById("status");
-  status.textContent = "Waiting for 10 PM...";
-
-  const timer = setInterval(() => {
-    const remaining = target.getTime() - Date.now();
-
-    if (remaining <= 10000 && remaining > 0) {
-      clearInterval(timer);
-      countdown();
-    }
-
-    if (remaining <= 0) {
-      clearInterval(timer);
-      if (!running) {
-        status.textContent = "Target time passed";
-      }
-    }
-  }, 50);
-}
-
-async function test() {
-  await countdown();
+  next();
 }
 </script>
 
