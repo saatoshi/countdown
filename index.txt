@@ -7,135 +7,165 @@
 <title>New Year Countdown</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
-  background: black;
+  margin: 0;
+  min-height: 100vh;
+  background: #000;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 40px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
 }
 
 h1 {
-  font-size: 32px;
-  margin-bottom: 20px;
+  font-size: clamp(32px, 7vw, 64px);
+  margin-bottom: 15px;
 }
 
-button {
-  display: block;
-  width: 100%;
-  max-width: 400px;
-  margin: 20px auto;
-  padding: 22px;
-  font-size: 20px;
-  font-weight: bold;
-  color: black;
-  background: white;
-  border: none;
-  border-radius: 12px;
+#clock {
+  font-size: clamp(22px, 5vw, 40px);
+  margin: 15px;
 }
 
 #status {
   font-size: 20px;
-  margin-top: 30px;
+  min-height: 30px;
+  margin: 15px;
 }
+
+button {
+  width: min(90%, 380px);
+  padding: 20px;
+  margin: 10px;
+  font-size: 22px;
+  font-weight: bold;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+#start { background: #fff; color: #000; }
+#test { background: #f5c542; color: #000; }
+
 </style>
 </head>
 
 <body>
 
-<h1>New Year Countdown</h1>
+<h1>NEW YEAR COUNTDOWN</h1>
+<div id="clock">Loading...</div>
+<div id="status">Ready</div>
 
-<p>December 31, 2026 / 10:00 PM JST</p>
-
-<button onclick="start()">START / ENABLE AUDIO</button>
-
-<button onclick="test()">TEST COUNTDOWN</button>
-
-<p id="status">READY</p>
+<button id="start">START</button>
+<button id="test">TEST COUNTDOWN</button>
 
 <script>
-let running = false;
-let timers = [];
+const target = new Date("2026-12-31T22:00:00+09:00").getTime();
 
-function speak(text) {
-  const msg = new SpeechSynthesisUtterance(text);
-  msg.lang = "en-US";
-  msg.rate = 1.0;
-  speechSynthesis.speak(msg);
-}
+let timers = [];
 
 function clearTimers() {
   timers.forEach(clearTimeout);
   timers = [];
 }
 
-function scheduleAt(time, callback) {
-  const delay = Math.max(0, time - Date.now());
-  const timer = setTimeout(callback, delay);
-  timers.push(timer);
+function speak(message) {
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.lang = "en-US";
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  speechSynthesis.speak(utterance);
 }
 
-function start() {
-  if (running) return;
+function scheduleAt(time, callback) {
+  const delay = Math.max(0, time - Date.now());
+  const id = setTimeout(callback, delay);
+  timers.push(id);
+}
 
-  running = true;
+function startCountdown() {
   clearTimers();
-
   speechSynthesis.cancel();
+
+  if (Date.now() >= target) {
+    document.getElementById("status").textContent =
+      "The scheduled time has passed.";
+    return;
+  }
+
+  document.getElementById("status").textContent =
+    "Countdown scheduled!";
 
   speak("Audio ready");
 
-  const target = Date.parse("2026-12-31T22:00:00+09:00");
+  for (let number = 10; number >= 1; number--) {
+    const time = target - number * 1000;
 
-  document.getElementById("status").textContent =
-    "WAITING FOR 10 PM JST";
-
-  for (let i = 10; i >= 1; i--) {
-    scheduleAt(target - i * 1000, () => {
-      speechSynthesis.cancel();
-      speak(String(i));
-      document.getElementById("status").textContent = String(i);
+    scheduleAt(time, () => {
+      document.getElementById("status").textContent =
+        String(number);
+      speak(String(number));
     });
   }
 
   scheduleAt(target, () => {
-    speechSynthesis.cancel();
-    speak("Happy New Year!");
     document.getElementById("status").textContent =
       "HAPPY NEW YEAR!";
-    running = false;
+    speak("Happy New Year!");
   });
 }
 
-function test() {
-  if (running) return;
-
-  running = true;
+function testCountdown() {
   clearTimers();
   speechSynthesis.cancel();
 
-  let number = 10;
+  document.getElementById("status").textContent =
+    "TEST STARTED";
 
-  document.getElementById("status").textContent = "TEST START";
+  const testStart = Date.now() + 2000;
 
-  function next() {
-    if (number > 0) {
-      speechSynthesis.cancel();
-      speak(String(number));
-      document.getElementById("status").textContent = number;
-      number--;
-      timers.push(setTimeout(next, 1000));
-    } else {
-      speechSynthesis.cancel();
-      speak("Happy New Year!");
+  for (let number = 10; number >= 1; number--) {
+    scheduleAt(testStart + (10 - number) * 1000, () => {
       document.getElementById("status").textContent =
-        "HAPPY NEW YEAR!";
-      running = false;
-    }
+        String(number);
+      speak(String(number));
+    });
   }
 
-  next();
+  scheduleAt(testStart + 10000, () => {
+    document.getElementById("status").textContent =
+      "HAPPY NEW YEAR!";
+    speak("Happy New Year!");
+  });
 }
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("en-US", {
+      timeZone: "Asia/Tokyo",
+      hour12: false
+    });
+}
+
+setInterval(updateClock, 250);
+updateClock();
+
+document.getElementById("start").addEventListener(
+  "click", startCountdown
+);
+
+document.getElementById("test").addEventListener(
+  "click", testCountdown
+);
 </script>
 
 </body>
