@@ -4,168 +4,90 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New Year Countdown</title>
+<title>New Sanno Countdown</title>
 
 <style>
-* { box-sizing: border-box; }
-
 body {
   margin: 0;
-  min-height: 100vh;
   background: #000;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
+  height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 20px;
 }
 
 h1 {
-  font-size: clamp(32px, 7vw, 64px);
-  margin-bottom: 15px;
+  font-size: 42px;
+  margin-bottom: 20px;
 }
 
-#clock {
-  font-size: clamp(22px, 5vw, 40px);
-  margin: 15px;
+#number {
+  font-size: 180px;
+  font-weight: bold;
 }
 
-#status {
-  font-size: 20px;
-  min-height: 30px;
-  margin: 15px;
+#message {
+  font-size: 65px;
+  font-weight: bold;
+  display: none;
 }
 
 button {
-  width: min(90%, 380px);
-  padding: 20px;
-  margin: 10px;
-  font-size: 22px;
-  font-weight: bold;
-  border: 0;
-  border-radius: 12px;
+  font-size: 25px;
+  padding: 18px 45px;
+  margin-top: 30px;
   cursor: pointer;
 }
-
-#start { background: #fff; color: #000; }
-#test { background: #f5c542; color: #000; }
-
 </style>
 </head>
 
 <body>
 
 <h1>NEW YEAR COUNTDOWN</h1>
-<div id="clock">Loading...</div>
-<div id="status">Ready</div>
+<div id="number">10</div>
+<div id="message">HAPPY NEW YEAR!</div>
 
 <button id="start">START</button>
-<button id="test">TEST COUNTDOWN</button>
+
+<audio id="audio" src="countdown.mp3" preload="auto"></audio>
 
 <script>
-const target = new Date("2026-12-31T22:00:00+09:00").getTime();
+const audio = document.getElementById("audio");
+const number = document.getElementById("number");
+const message = document.getElementById("message");
+const button = document.getElementById("start");
 
-let timers = [];
+button.addEventListener("click", async () => {
+  button.style.display = "none";
+  number.style.display = "block";
+  message.style.display = "none";
+  number.textContent = "10";
 
-function clearTimers() {
-  timers.forEach(clearTimeout);
-  timers = [];
-}
-
-function speak(message) {
-  speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(message);
-  utterance.lang = "en-US";
-  utterance.rate = 1;
-  utterance.pitch = 1;
-
-  speechSynthesis.speak(utterance);
-}
-
-function scheduleAt(time, callback) {
-  const delay = Math.max(0, time - Date.now());
-  const id = setTimeout(callback, delay);
-  timers.push(id);
-}
-
-function startCountdown() {
-  clearTimers();
-  speechSynthesis.cancel();
-
-  if (Date.now() >= target) {
-    document.getElementById("status").textContent =
-      "The scheduled time has passed.";
+  try {
+    await audio.play();
+  } catch (error) {
+    button.style.display = "block";
     return;
   }
 
-  document.getElementById("status").textContent =
-    "Countdown scheduled!";
+  const startTime = Date.now();
 
-  speak("Audio ready");
+  const timer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
 
-  for (let number = 10; number >= 1; number--) {
-    const time = target - number * 1000;
-
-    scheduleAt(time, () => {
-      document.getElementById("status").textContent =
-        String(number);
-      speak(String(number));
-    });
-  }
-
-  scheduleAt(target, () => {
-    document.getElementById("status").textContent =
-      "HAPPY NEW YEAR!";
-    speak("Happy New Year!");
-  });
-}
-
-function testCountdown() {
-  clearTimers();
-  speechSynthesis.cancel();
-
-  document.getElementById("status").textContent =
-    "TEST STARTED";
-
-  const testStart = Date.now() + 2000;
-
-  for (let number = 10; number >= 1; number--) {
-    scheduleAt(testStart + (10 - number) * 1000, () => {
-      document.getElementById("status").textContent =
-        String(number);
-      speak(String(number));
-    });
-  }
-
-  scheduleAt(testStart + 10000, () => {
-    document.getElementById("status").textContent =
-      "HAPPY NEW YEAR!";
-    speak("Happy New Year!");
-  });
-}
-
-function updateClock() {
-  document.getElementById("clock").textContent =
-    new Date().toLocaleTimeString("en-US", {
-      timeZone: "Asia/Tokyo",
-      hour12: false
-    });
-}
-
-setInterval(updateClock, 250);
-updateClock();
-
-document.getElementById("start").addEventListener(
-  "click", startCountdown
-);
-
-document.getElementById("test").addEventListener(
-  "click", testCountdown
-);
+    if (elapsed < 10) {
+      number.textContent = 10 - elapsed;
+    } else {
+      number.style.display = "none";
+      message.style.display = "block";
+      clearInterval(timer);
+    }
+  }, 50);
+});
 </script>
 
 </body>
